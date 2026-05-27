@@ -1,0 +1,46 @@
+{
+  "name": "sawtooth-chart",
+  "version": "0.1.1",
+  "description": "Sawtooth time-to-value chart helpers built on cumbin.",
+  "type": "module",
+  "main": "./sawtooth-chart.js",
+  "module": "./sawtooth-chart.js",
+  "browser": "./sawtooth-chart.js",
+  "exports": {
+    ".": {
+      "import": "./sawtooth-chart.js",
+      "default": "./sawtooth-chart.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "sawtooth-chart.js",
+    "cumbin.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "cumbin": "^0.2.1"
+  },
+  "scripts": {
+    "test": "node --test && node --input-type=module -e \"const entry = await import('./sawtooth-chart.js'); const alias = await import('./index.js'); if (typeof entry.default !== 'function') throw new Error('Missing default export'); if (typeof entry.sawtooth !== 'function') throw new Error('Missing sawtooth named export'); if (typeof entry.sawtoothSvg !== 'function') throw new Error('Missing sawtoothSvg named export'); if (alias.default !== entry.default) throw new Error('index.js default does not re-export sawtooth-chart.js'); console.log('sawtooth-chart exports OK');\""
+  },
+  "keywords": [
+    "sawtooth-chart",
+    "cumbin",
+    "time-to-value",
+    "data-visualization",
+    "observable"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/centralelyon/sawtooth-chart.git",
+    "directory": "packages/javascript"
+  },
+  "homepage": "https://github.com/centralelyon/sawtooth-chart#readme",
+  "bugs": {
+    "url": "https://github.com/centralelyon/sawtooth-chart/issues"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "sawtooth-chart-monorepo",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Sawtooth time-to-value chart helpers built on cumbin.",
+  "type": "module",
+  "workspaces": [
+    "packages/javascript"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace packages/javascript && python3 -m unittest discover -s packages/python/tests",
+    "test:js": "npm run test --workspace packages/javascript",
+    "test:py": "python3 -m unittest discover -s packages/python/tests"
+  },
+  "license": "MIT"
+}

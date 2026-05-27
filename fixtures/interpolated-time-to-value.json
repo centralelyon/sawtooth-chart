@@ -1,0 +1,101 @@
+{
+  "name": "interpolated time-to-value",
+  "input": [
+    {
+      "country": "Arcadia",
+      "date": "2020-01-01",
+      "deaths": 0
+    },
+    {
+      "country": "Arcadia",
+      "date": "2020-01-11",
+      "deaths": 1000
+    }
+  ],
+  "spec": {
+    "time": "date",
+    "cumulative": "deaths",
+    "binSize": 500,
+    "groupBy": "country"
+  },
+  "expected": [
+    {
+      "country": "Arcadia",
+      "date": "2020-01-11",
+      "deaths": 1000,
+      "bin": 0,
+      "bin_start": 0,
+      "bin_end": 500,
+      "amount": 500,
+      "source_index": 1,
+      "source_start": 0,
+      "source_end": 1000,
+      "source_amount": 1000,
+      "source_fraction": 0.5,
+      "tooth": 0,
+      "group_key": "[\"Arcadia\"]",
+      "value_start": 0,
+      "value_end": 500,
+      "local_value_start": 0,
+      "local_value_end": 500,
+      "source_time_start": 18262,
+      "source_time_end": 18272,
+      "source_time_duration": 10,
+      "time_start": 18262,
+      "time_end": 18267,
+      "time_duration": 5,
+      "tooth_time_start": 18262,
+      "tooth_time_end": 18267,
+      "tooth_duration": 5,
+      "elapsed_start": 0,
+      "elapsed_end": 5,
+      "tooth_complete": true
+    },
+    {
+      "country": "Arcadia",
+      "date": "2020-01-11",
+      "deaths": 1000,
+      "bin": 1,
+      "bin_start": 500,
+      "bin_end": 1000,
+      "amount": 500,
+      "source_index": 1,
+      "source_start": 0,
+      "source_end": 1000,
+      "source_amount": 1000,
+      "source_fraction": 0.5,
+      "tooth": 1,
+      "group_key": "[\"Arcadia\"]",
+      "value_start": 500,
+      "value_end": 1000,
+      "local_value_start": 0,
+      "local_value_end": 500,
+      "source_time_start": 18262,
+      "source_time_end": 18272,
+      "source_time_duration": 10,
+      "time_start": 18267,
+      "time_end": 18272,
+      "time_duration": 5,
+      "tooth_time_start": 18267,
+      "tooth_time_end": 18272,
+      "tooth_duration": 5,
+      "elapsed_start": 0,
+      "elapsed_end": 5,
+      "tooth_complete": true
+    }
+  ],
+  "svg": {
+    "options": {
+      "groupBy": "country",
+      "timeLabel": "days",
+      "title": "Fixture sawtooth"
+    },
+    "expectedContains": [
+      "<svg ",
+      "Fixture sawtooth",
+      "Arcadia",
+      "stroke=\"#2166ac\"",
+      "<title>Arcadia, band 0: 5 days</title>"
+    ]
+  }
+}

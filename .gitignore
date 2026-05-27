@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+packages/python/build/
+packages/python/dist/
+*.egg-info/

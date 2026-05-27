@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sawtooth-chart"
+version = "0.1.0"
+description = "Sawtooth time-to-value chart helpers built on cumbin."
+readme = { text = "See the monorepo README for sawtooth-chart usage, fixtures, and examples.", content-type = "text/markdown" }
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "sawtooth-chart contributors" }
+]
+keywords = [
+  "sawtooth-chart",
+  "cumbin",
+  "time-to-value",
+  "data-visualization"
+]
+dependencies = [
+  "cumbin>=0.2.1"
+]
+
+[project.optional-dependencies]
+dev = ["build>=1.2"]
+
+[project.urls]
+Homepage = "https://github.com/centralelyon/sawtooth-chart"
+Repository = "https://github.com/centralelyon/sawtooth-chart"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sawtooth_chart"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/sawtooth_chart",
+  "pyproject.toml"
+]
