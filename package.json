@@ -1,6 +1,6 @@
 {
   "name": "sawtooth-chart-monorepo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Sawtooth time-to-value chart helpers built on cumbin.",
   "type": "module",
