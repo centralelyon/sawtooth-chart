@@ -108,10 +108,11 @@ export function sawtoothSvg(data, spec = {}, options = {}) {
   const groupBy = chart.groupBy ?? spec.groupBy ?? spec.group_by;
   const groups = unique(rows.map((row) => labelForSawtooth(row, groupBy)));
   const groupIndex = new Map(groups.map((group, index) => [group, index]));
-  const maxTooth = Math.max(...rows.map((row) => row.tooth));
-  const maxDuration = chart.maxDuration ?? Math.max(...rows.map((row) => row.tooth_duration), 1);
-  const plotWidth = (maxTooth + 1) * chart.toothWidth + maxTooth * chart.toothGap;
-  const width = chart.width ?? chart.marginLeft + plotWidth + chart.marginRight;
+  const timeMin = Math.min(...rows.map(row => row.time_start));
+  const timeSpan = Math.max(...rows.map(row => row.time_end)) - timeMin || 1;
+  const width = chart.width ?? 800;
+  const plotWidth = width - chart.marginLeft - chart.marginRight;
+  const xFor = time => chart.marginLeft + (time - timeMin) / timeSpan * plotWidth;
   const height = chart.marginTop
     + groups.length * chart.bandHeight
     + Math.max(0, groups.length - 1) * chart.bandGap
@@ -138,19 +139,14 @@ export function sawtoothSvg(data, spec = {}, options = {}) {
       `<text class="sawtooth-label" x="${formatNumber(chart.marginLeft - 10)}" y="${formatNumber(yTop + chart.bandHeight / 2 + 4)}" text-anchor="end">${escapeHtml(group)}</text>`
     );
 
-    for (let tooth = 0; tooth <= maxTooth; tooth += 1) {
-      const x = chart.marginLeft + tooth * (chart.toothWidth + chart.toothGap);
-      parts.push(
-        `<rect class="sawtooth-bg" x="${formatNumber(x)}" y="${formatNumber(yTop)}" width="${formatNumber(chart.toothWidth)}" height="${formatNumber(chart.bandHeight)}" rx="2"/>`
-      );
-    }
+    parts.push(`<rect class="sawtooth-bg" x="${chart.marginLeft}" y="${yTop}" width="${plotWidth}" height="${chart.bandHeight}"/>`);
   }
 
   for (const row of rows) {
     const group = labelForSawtooth(row, groupBy);
     const yTop = chart.marginTop + groupIndex.get(group) * (chart.bandHeight + chart.bandGap);
-    const x0 = sawtoothX(row.tooth, row.elapsed_start, maxDuration, chart);
-    const x1 = sawtoothX(row.tooth, row.elapsed_end, maxDuration, chart);
+    const x0 = xFor(row.time_start);
+    const x1 = xFor(row.time_end);
     const y0 = sawtoothY(row.local_value_start, row[OUTPUT_FIELDS.binEnd] - row[OUTPUT_FIELDS.binStart], yTop, chart);
     const y1 = sawtoothY(row.local_value_end, row[OUTPUT_FIELDS.binEnd] - row[OUTPUT_FIELDS.binStart], yTop, chart);
     const title = `${group}, ${chart.toothLabel} ${row.tooth}: ${formatNumber(row.tooth_duration)} ${chart.timeLabel}`;
@@ -160,13 +156,9 @@ export function sawtoothSvg(data, spec = {}, options = {}) {
     );
   }
 
-  for (let tooth = 0; tooth <= maxTooth; tooth += 1) {
-    const x = chart.marginLeft + tooth * (chart.toothWidth + chart.toothGap) + chart.toothWidth / 2;
-    parts.push(
-      `<text class="sawtooth-axis" x="${formatNumber(x)}" y="${formatNumber(height - chart.marginBottom + 18)}" text-anchor="middle">${tooth + 1}</text>`
-    );
+  for (let i = 0; i <= 4; i++) {
+    parts.push(`<text class="sawtooth-axis" x="${xFor(timeMin + timeSpan * i / 4)}" y="${height - 12}" text-anchor="middle">${formatNumber(timeSpan * i / 4)} ${escapeHtml(chart.timeLabel)}</text>`);
   }
-
   parts.push("</svg>");
   return parts.join("");
 }
@@ -324,11 +316,6 @@ function labelForSawtooth(row, groupBy) {
 
   const values = arrayOf(groupBy).map((field) => typeof field === "function" ? field(row) : row[field]);
   return values.map((value) => String(value)).join(" / ");
-}
-
-function sawtoothX(tooth, elapsed, maxDuration, chart) {
-  const x0 = chart.marginLeft + tooth * (chart.toothWidth + chart.toothGap);
-  return x0 + (elapsed / maxDuration) * chart.toothWidth;
 }
 
 function sawtoothY(localValue, valueRange, yTop, chart) {

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Simple sawtooth patterns</title>
+<style>body{max-width:900px;margin:40px auto;padding:0 16px;font:18px system-ui;color:#1f2937}svg{width:100%}section{margin-bottom:48px}</style>
+<h1>One line, four growth patterns</h1>
+<p>Each series runs from 0 to 1234 and wraps every 200. Compare the original cumulative line with its sawtooth chart below. All examples use the same time and value scales.</p>
+<main></main>
+<script type="module">
+import {patterns} from './patterns.js';
+import {renderPattern} from './render.js';
+for (const pattern of patterns) {
+ const section = document.createElement('section');
+ section.innerHTML = `<h2>${pattern.title}</h2><p>${pattern.description}</p>${renderPattern(pattern)}`;
+ document.querySelector('main').append(section);
+}
+</script></html>

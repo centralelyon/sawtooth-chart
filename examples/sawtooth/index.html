@@ -1,0 +1,415 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sawtooth-chart D3 example</title>
+<script type="importmap">
+{
+  "imports": {
+    "sawtooth-chart": "/packages/javascript/sawtooth-chart.js"
+  }
+}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --text: #1f2933;
+    --muted: #667085;
+    --border: #d8dee8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  header,
+  main {
+    width: min(1180px, calc(100vw - 32px));
+    margin: 0 auto;
+  }
+
+  header {
+    padding: 28px 0 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.08;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    max-width: 780px;
+    line-height: 1.5;
+  }
+
+  nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  nav a {
+    color: #1d4f75;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 6px;
+    padding: 7px 10px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  main {
+    display: grid;
+    gap: 16px;
+    padding-bottom: 32px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .chart {
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  .chart svg {
+    display: block;
+    width: 100%;
+    min-width: 760px;
+    height: auto;
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+  }
+
+  .metric {
+    padding: 14px 16px;
+    border-right: 1px solid var(--border);
+  }
+
+  .metric:last-child {
+    border-right: 0;
+  }
+
+  .metric strong {
+    display: block;
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .metric span {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .axis text,
+  .band-label,
+  .legend text {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+
+  .axis path,
+  .axis line {
+    stroke: #9aa6b2;
+  }
+
+  .cell {
+    fill: #fbfcfe;
+    stroke: #d7dee8;
+  }
+
+  .grid line {
+    stroke: #e7ecf2;
+  }
+
+  .series-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.8;
+  }
+
+  .series-point {
+    stroke: #fff;
+    stroke-width: 1.4;
+  }
+
+  pre {
+    margin: 0;
+    max-height: 360px;
+    overflow: auto;
+    padding: 16px;
+    background: #101828;
+    color: #f7fafc;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (max-width: 720px) {
+    .summary {
+      grid-template-columns: 1fr;
+    }
+
+    .metric {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric:last-child {
+      border-bottom: 0;
+    }
+  }
+</style>
+
+<header>
+  <h1>sawtooth-chart D3 example</h1>
+  <p>Each tooth is a 500-death band. Segments share one compact band; steeper segments reached the next value band faster, and color ranks the final cumulative total.</p>
+  <nav aria-label="Examples">
+    <a href="./">D3</a>
+    <a href="./vega.html">Vega</a>
+    <a href="./python_notebook.ipynb">Python notebook</a>
+  </nav>
+</header>
+
+<main>
+  <section class="panel chart"><img style="width:100%" src="../images/comparison.svg" alt="Original cumulative line chart"></section>
+  <section class="panel">
+    <div id="chart" class="chart"></div>
+    <div class="summary">
+      <div class="metric">
+        <strong id="segments">0</strong>
+        <span>D3 line segments</span>
+      </div>
+      <div class="metric">
+        <strong id="teeth">0</strong>
+        <span>value bands reached</span>
+      </div>
+      <div class="metric">
+        <strong id="days">0</strong>
+        <span>longest band duration in days</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <pre id="rows"></pre>
+  </section>
+</main>
+
+<script type="module">
+  import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+  import { sawtooth } from "sawtooth-chart";
+
+  const data = await fetch("./data/cumulative-deaths-sample.json").then((response) => response.json());
+  const spec = {
+    time: "date",
+    cumulative: "deaths",
+    binSize: 500,
+    groupBy: "country"
+  };
+
+  const rows = sawtooth(data, spec);
+  renderSawtoothD3(document.querySelector("#chart"), rows, data, spec);
+
+  document.querySelector("#segments").textContent = rows.length;
+  document.querySelector("#teeth").textContent = new Set(rows.map((row) => `${row.country}:${row.tooth}`)).size;
+  document.querySelector("#days").textContent = d3.max(rows, (row) => row.tooth_duration).toFixed(1);
+  document.querySelector("#rows").textContent = JSON.stringify(rows.slice(0, 8), null, 2);
+
+  function renderSawtoothD3(container, rows, sourceRows, spec) {
+    const groups = Array.from(new Set(rows.map((row) => row[spec.groupBy])));
+    const finalByGroup = d3.rollup(
+      sourceRows,
+      (values) => d3.max(values, (row) => Number(row[spec.cumulative] ?? 0)),
+      (row) => row[spec.groupBy]
+    );
+    const [minFinal, maxFinal] = d3.extent(finalByGroup.values());
+    const maxTooth = d3.max(rows, (row) => row.tooth);
+    const maxDuration = d3.max(rows, (row) => row.tooth_duration);
+    const bandSize = spec.binSize;
+    const toothWidth = 104;
+    const toothGap = 0;
+    const margin = { top: 66, right: 124, bottom: 72, left: 66 };
+    const innerWidth = (maxTooth + 1) * toothWidth + maxTooth * toothGap;
+    const innerHeight = 300;
+    const width = margin.left + innerWidth + margin.right;
+    const height = margin.top + innerHeight + margin.bottom;
+    const color = maxFinal > minFinal
+      ? d3.scaleSequential([minFinal, maxFinal], d3.interpolateViridis)
+      : () => "#31688e";
+    const colorFor = (group) => color(finalByGroup.get(group) ?? minFinal);
+    const y = d3.scaleLinear([0, bandSize], [innerHeight, 0]);
+    const xInTooth = d3.scaleLinear([0, maxDuration], [0, toothWidth]);
+    const timeMin = Math.min(...rows.map(row => row.time_start));
+    const timeSpan = Math.max(...rows.map(row => row.time_end)) - timeMin || 1;
+    const xFor = (_tooth, time) => margin.left + (time - timeMin) / timeSpan * innerWidth;
+    const yFor = (value) => margin.top + y(value);
+
+    container.replaceChildren();
+
+    const svg = d3.create("svg")
+      .attr("viewBox", `0 0 ${width} ${height}`)
+      .attr("role", "img")
+      .attr("aria-label", "D3 sawtooth chart showing time needed to reach each cumulative value band");
+
+    svg.append("text")
+      .attr("x", margin.left)
+      .attr("y", 24)
+      .attr("fill", "#1f2933")
+      .attr("font-weight", 700)
+      .attr("font-size", 16)
+      .text("Days needed to accumulate each 500-death band");
+
+    const plot = svg.append("g");
+
+    plot.append("g")
+      .attr("class", "grid")
+      .selectAll("line")
+      .data(y.ticks(4))
+      .join("line")
+      .attr("x1", margin.left)
+      .attr("x2", margin.left + innerWidth)
+      .attr("y1", (tick) => yFor(tick))
+      .attr("y2", (tick) => yFor(tick));
+
+    const cells = d3.range(maxTooth + 1).map((tooth) => ({
+      tooth,
+      x: margin.left + tooth * (toothWidth + toothGap),
+      label: `${(timeSpan * (tooth + 0.5) / (maxTooth + 1)).toFixed(1)}`
+    }));
+
+    plot.append("g")
+      .attr("class", "axis")
+      .attr("transform", `translate(${margin.left},${margin.top})`)
+      .call(d3.axisLeft(y).ticks(4))
+      .call((axis) => axis.select(".domain").remove());
+
+    plot.append("text")
+      .attr("class", "band-label")
+      .attr("x", margin.left - 42)
+      .attr("y", margin.top - 14)
+      .attr("text-anchor", "start")
+      .text("within band");
+
+    plot.append("g")
+      .selectAll("text")
+      .data(cells)
+      .join("text")
+      .attr("class", "band-label")
+      .attr("x", (cell) => cell.x + toothWidth / 2)
+      .attr("y", margin.top + innerHeight + 30)
+      .attr("text-anchor", "middle")
+      .text((cell) => cell.label);
+
+    plot.append("text")
+      .attr("class", "band-label")
+      .attr("x", margin.left + innerWidth / 2)
+      .attr("y", margin.top + innerHeight + 58)
+      .attr("text-anchor", "middle")
+      .text("days since first observation");
+
+    const series = Array.from(
+      d3.group(rows, (row) => row[spec.groupBy], (row) => row.tooth),
+      ([group, toothMap]) => ({
+        group,
+        teeth: Array.from(toothMap, ([tooth, toothRows]) => ({
+          tooth,
+          rows: toothRows.sort((a, b) => d3.ascending(a.elapsed_start, b.elapsed_start))
+        }))
+      })
+    );
+
+    const line = d3.line()
+      .x((point) => xFor(point.tooth, point.elapsed))
+      .y((point) => yFor(point.localValue));
+
+    const lineGroup = plot.append("g");
+
+    for (const groupSeries of series) {
+      for (const toothSeries of groupSeries.teeth) {
+        const points = pointsForTooth(toothSeries.tooth, toothSeries.rows);
+        lineGroup.append("path")
+          .datum(points)
+          .attr("class", "series-line")
+          .attr("d", line)
+          .attr("stroke", colorFor(groupSeries.group))
+          .append("title")
+          .text(`${groupSeries.group}, band ${toothSeries.tooth + 1}: ${d3.max(toothSeries.rows, (row) => row.tooth_duration).toFixed(1)} days`);
+      }
+    }
+
+    lineGroup.append("g")
+      .selectAll("circle")
+      .data(rows.filter((row) => row.local_value_end === bandSize))
+      .join("circle")
+      .attr("class", "series-point")
+      .attr("cx", (row) => xFor(row.tooth, row.time_end))
+      .attr("cy", (row) => yFor(row.local_value_end))
+      .attr("r", 3.2)
+      .attr("fill", (row) => colorFor(row[spec.groupBy]));
+
+    const legend = svg.append("g")
+      .attr("class", "legend")
+      .attr("transform", `translate(${margin.left},42)`);
+
+    const legendItems = legend.selectAll("g")
+      .data(groups)
+      .join("g")
+      .attr("transform", (_group, index) => `translate(${index * 176},0)`);
+
+    legendItems.append("line")
+      .attr("x1", 0)
+      .attr("x2", 26)
+      .attr("y1", 0)
+      .attr("y2", 0)
+      .attr("stroke", (group) => colorFor(group))
+      .attr("stroke-width", 3)
+      .attr("stroke-linecap", "round");
+
+    legendItems.append("text")
+      .attr("x", 34)
+      .attr("y", 4)
+      .text((group) => `${group} (${d3.format(",")(finalByGroup.get(group))})`);
+
+    container.append(svg.node());
+  }
+
+  function pointsForTooth(tooth, rows) {
+    const points = [];
+
+    for (const row of rows) {
+      const start = { tooth, elapsed: row.time_start, localValue: row.local_value_start };
+      const end = { tooth, elapsed: row.time_end, localValue: row.local_value_end };
+      const previous = points.at(-1);
+
+      if (!previous || previous.elapsed !== start.elapsed || previous.localValue !== start.localValue) {
+        points.push(start);
+      }
+      points.push(end);
+    }
+
+    return points;
+  }
+</script>

@@ -69,3 +69,18 @@ function assertRowsAlmostEqual(actual, expected) {
     }
   }
 }
+
+test('wraps share X while Y resets, including multiple crossings in one interval', () => {
+  const data = [{t:0,v:0},{t:2,v:350},{t:7,v:1234}];
+  const spec = {time:'t', cumulative:'v', binSize:200};
+  const rows = sawtooth(data,spec);
+  const lines = [...sawtoothSvg(rows,spec).matchAll(/<line class="sawtooth-line" x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
+  let wraps = 0;
+  for(let i=1;i<rows.length;i++) if(rows[i].tooth !== rows[i-1].tooth) {
+    assert.equal(lines[i][1],lines[i-1][3]);
+    assert.notEqual(lines[i][2],lines[i-1][4]);
+    wraps++;
+  }
+  assert.equal(wraps,6);
+  assert.equal(rows.at(-1).local_value_end,34);
+});

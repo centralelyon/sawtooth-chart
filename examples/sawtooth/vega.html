@@ -1,0 +1,542 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sawtooth-chart Vega example</title>
+<script type="importmap">
+{
+  "imports": {
+    "sawtooth-chart": "/packages/javascript/sawtooth-chart.js"
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --text: #1f2933;
+    --muted: #667085;
+    --border: #d8dee8;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  header,
+  main {
+    width: min(1180px, calc(100vw - 32px));
+    margin: 0 auto;
+  }
+
+  header {
+    padding: 28px 0 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.08;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    max-width: 780px;
+    line-height: 1.5;
+  }
+
+  nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  nav a {
+    color: #1d4f75;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 6px;
+    padding: 7px 10px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  main {
+    display: grid;
+    gap: 16px;
+    padding-bottom: 32px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .chart {
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+  }
+
+  .metric {
+    padding: 14px 16px;
+    border-right: 1px solid var(--border);
+  }
+
+  .metric:last-child {
+    border-right: 0;
+  }
+
+  .metric strong {
+    display: block;
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .metric span {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  pre {
+    margin: 0;
+    max-height: 360px;
+    overflow: auto;
+    padding: 16px;
+    background: #101828;
+    color: #f7fafc;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (max-width: 720px) {
+    .summary {
+      grid-template-columns: 1fr;
+    }
+
+    .metric {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric:last-child {
+      border-bottom: 0;
+    }
+  }
+</style>
+
+<header>
+  <h1>sawtooth-chart Vega example</h1>
+  <p>The same cumbin-backed transform feeds a Vega specification. Time stays continuous while values reset at each threshold.</p>
+  <nav aria-label="Examples">
+    <a href="./">D3</a>
+    <a href="./vega.html">Vega</a>
+    <a href="./python_notebook.ipynb">Python notebook</a>
+  </nav>
+</header>
+
+<main>
+  <section class="panel chart"><img style="width:100%" src="../images/comparison.svg" alt="Original cumulative line chart"></section>
+  <section class="panel">
+    <div id="chart" class="chart"></div>
+    <div class="summary">
+      <div class="metric">
+        <strong id="segments">0</strong>
+        <span>Vega line segments</span>
+      </div>
+      <div class="metric">
+        <strong id="teeth">0</strong>
+        <span>value bands reached</span>
+      </div>
+      <div class="metric">
+        <strong id="days">0</strong>
+        <span>longest band duration in days</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <pre id="spec"></pre>
+  </section>
+</main>
+
+<script type="module">
+  import { sawtooth } from "sawtooth-chart";
+
+  const data = await fetch("./data/cumulative-deaths-sample.json").then((response) => response.json());
+  const spec = {
+    time: "date",
+    cumulative: "deaths",
+    binSize: 500,
+    groupBy: "country"
+  };
+
+  const rows = sawtooth(data, spec);
+  const vegaSpec = buildVegaSpec(rows, data, spec);
+
+  await vegaEmbed("#chart", vegaSpec, {
+    actions: true,
+    renderer: "svg"
+  });
+
+  document.querySelector("#segments").textContent = rows.length;
+  document.querySelector("#teeth").textContent = new Set(rows.map((row) => `${row.country}:${row.tooth}`)).size;
+  document.querySelector("#days").textContent = Math.max(...rows.map((row) => row.tooth_duration)).toFixed(1);
+  document.querySelector("#spec").textContent = JSON.stringify(redactDataValues(vegaSpec), null, 2);
+
+  function buildVegaSpec(rows, sourceRows, spec) {
+    const groups = unique(rows.map((row) => row[spec.groupBy]));
+    const finalByGroup = finalTotals(sourceRows, spec);
+    const finalExtent = extent(Array.from(finalByGroup.values()));
+    const maxTooth = Math.max(...rows.map((row) => row.tooth));
+    const maxDuration = Math.max(1, ...rows.map((row) => row.tooth_duration));
+    const bandSize = spec.binSize;
+    const toothWidth = 104;
+    const toothGap = 0;
+    const margin = { top: 66, right: 124, bottom: 72, left: 66 };
+    const innerWidth = (maxTooth + 1) * toothWidth + maxTooth * toothGap;
+    const innerHeight = 300;
+    const width = margin.left + innerWidth + margin.right;
+    const height = margin.top + innerHeight + margin.bottom;
+    const timeMin = Math.min(...rows.map(row => row.time_start));
+    const timeSpan = Math.max(...rows.map(row => row.time_end)) - timeMin || 1;
+    const xFor = (_tooth, time) => margin.left + (time - timeMin) / timeSpan * innerWidth;
+    const yFor = (value) => margin.top + innerHeight - value / bandSize * innerHeight;
+    const colorFor = (group) => viridis(finalByGroup.get(group), finalExtent);
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * bandSize);
+    const lineRows = [];
+    const endpoints = [];
+    const rowsBySeries = new Map();
+
+    for (const row of rows) {
+      const series = `${row[spec.groupBy]}:${row.tooth}`;
+      if (!rowsBySeries.has(series)) {
+        rowsBySeries.set(series, []);
+      }
+      rowsBySeries.get(series).push(row);
+    }
+
+    for (const [series, seriesRows] of rowsBySeries) {
+      const group = seriesRows[0][spec.groupBy];
+      const tooth = seriesRows[0].tooth;
+      const points = pointsForTooth(tooth, seriesRows);
+
+      points.forEach((point, order) => {
+        lineRows.push({
+          series,
+          order,
+          group,
+          tooth,
+          x: xFor(tooth, point.elapsed),
+          y: yFor(point.localValue),
+          stroke: colorFor(group),
+          tooltip: `${group}, band ${tooth + 1}: ${formatNumber(Math.max(...seriesRows.map((row) => row.tooth_duration)))} days`
+        });
+      });
+    }
+
+    for (const row of rows) {
+      if (row.local_value_end === bandSize) {
+        endpoints.push({
+          x: xFor(row.tooth, row.time_end),
+          y: yFor(row.local_value_end),
+          fill: colorFor(row[spec.groupBy]),
+          tooltip: `${row[spec.groupBy]}, ${formatNumber(row.bin_end)} total`
+        });
+      }
+    }
+
+    return {
+      "$schema": "https://vega.github.io/schema/vega/v5.json",
+      description: "A sawtooth chart rendered with Vega from cumbin time-to-value rows.",
+      width,
+      height,
+      padding: 0,
+      autosize: "none",
+      background: "#ffffff",
+      data: [
+        {
+          name: "cells",
+          values: Array.from({ length: maxTooth + 1 }, (_unused, tooth) => ({
+            x: margin.left + tooth * (toothWidth + toothGap),
+            y: margin.top,
+            width: toothWidth,
+            height: innerHeight
+          }))
+        },
+        {
+          name: "grid",
+          values: ticks.map((tick) => ({
+            x1: margin.left,
+            x2: margin.left + innerWidth,
+            y: yFor(tick),
+            label: formatNumber(tick)
+          }))
+        },
+        {
+          name: "bandLabels",
+          values: Array.from({ length: maxTooth + 1 }, (_unused, tooth) => ({
+            x: margin.left + tooth * (toothWidth + toothGap) + toothWidth / 2,
+            y: margin.top + innerHeight + 30,
+            label: `${formatNumber(timeSpan * (tooth + 0.5) / (maxTooth + 1))}`
+          }))
+        },
+        {
+          name: "legend",
+          values: groups.map((group, index) => ({
+            x: margin.left + index * 176,
+            y: 42,
+            stroke: colorFor(group),
+            label: `${group} (${formatNumber(finalByGroup.get(group))})`
+          }))
+        },
+        { name: "lines", values: lineRows },
+        { name: "endpoints", values: endpoints }
+      ],
+      marks: [
+        {
+          type: "text",
+          encode: {
+            enter: {
+              x: { value: margin.left },
+              y: { value: 24 },
+              text: { value: "Days needed to accumulate each 500-death band" },
+              fill: { value: "#1f2933" },
+              fontSize: { value: 16 },
+              fontWeight: { value: 700 }
+            }
+          }
+        },
+        {
+          type: "rule",
+          from: { data: "grid" },
+          encode: {
+            enter: {
+              x: { field: "x1" },
+              x2: { field: "x2" },
+              y: { field: "y" },
+              y2: { field: "y" },
+              stroke: { value: "#e7ecf2" }
+            }
+          }
+        },
+        {
+          type: "text",
+          from: { data: "grid" },
+          encode: {
+            enter: {
+              x: { value: margin.left - 10 },
+              y: { field: "y" },
+              text: { field: "label" },
+              align: { value: "right" },
+              baseline: { value: "middle" },
+              fill: { value: "#667085" },
+              fontSize: { value: 12 }
+            }
+          }
+        },
+        {
+          type: "text",
+          encode: {
+            enter: {
+              x: { value: margin.left - 42 },
+              y: { value: margin.top - 14 },
+              text: { value: "within band" },
+              fill: { value: "#667085" },
+              fontSize: { value: 12 }
+            }
+          }
+        },
+        {
+          type: "text",
+          from: { data: "bandLabels" },
+          encode: {
+            enter: {
+              x: { field: "x" },
+              y: { field: "y" },
+              text: { field: "label" },
+              align: { value: "center" },
+              fill: { value: "#667085" },
+              fontSize: { value: 12 }
+            }
+          }
+        },
+        {
+          type: "text",
+          encode: {
+            enter: {
+              x: { value: margin.left + innerWidth / 2 },
+              y: { value: margin.top + innerHeight + 58 },
+              text: { value: "days since first observation" },
+              align: { value: "center" },
+              fill: { value: "#667085" },
+              fontSize: { value: 12 }
+            }
+          }
+        },
+        {
+          type: "group",
+          from: {
+            facet: {
+              name: "series",
+              data: "lines",
+              groupby: "series"
+            }
+          },
+          marks: [
+            {
+              type: "line",
+              from: { data: "series" },
+              sort: { field: "order" },
+              encode: {
+                enter: {
+                  x: { field: "x" },
+                  y: { field: "y" },
+                  stroke: { field: "stroke" },
+                  strokeWidth: { value: 2.8 },
+                  strokeCap: { value: "round" },
+                  strokeJoin: { value: "round" },
+                  tooltip: { field: "tooltip" }
+                }
+              }
+            }
+          ]
+        },
+        {
+          type: "symbol",
+          from: { data: "endpoints" },
+          encode: {
+            enter: {
+              x: { field: "x" },
+              y: { field: "y" },
+              size: { value: 42 },
+              fill: { field: "fill" },
+              stroke: { value: "#ffffff" },
+              strokeWidth: { value: 1.4 },
+              tooltip: { field: "tooltip" }
+            }
+          }
+        },
+        {
+          type: "rule",
+          from: { data: "legend" },
+          encode: {
+            enter: {
+              x: { field: "x" },
+              x2: { signal: "datum.x + 26" },
+              y: { field: "y" },
+              y2: { field: "y" },
+              stroke: { field: "stroke" },
+              strokeWidth: { value: 3 },
+              strokeCap: { value: "round" }
+            }
+          }
+        },
+        {
+          type: "text",
+          from: { data: "legend" },
+          encode: {
+            enter: {
+              x: { signal: "datum.x + 34" },
+              y: { signal: "datum.y + 4" },
+              text: { field: "label" },
+              fill: { value: "#667085" },
+              fontSize: { value: 12 }
+            }
+          }
+        }
+      ]
+    };
+  }
+
+  function pointsForTooth(tooth, rows) {
+    const points = [];
+    const sortedRows = rows.slice().sort((a, b) => a.elapsed_start - b.elapsed_start);
+
+    for (const row of sortedRows) {
+      const start = { tooth, elapsed: row.time_start, localValue: row.local_value_start };
+      const end = { tooth, elapsed: row.time_end, localValue: row.local_value_end };
+      const previous = points.at(-1);
+
+      if (!previous || previous.elapsed !== start.elapsed || previous.localValue !== start.localValue) {
+        points.push(start);
+      }
+      points.push(end);
+    }
+
+    return points;
+  }
+
+  function finalTotals(rows, spec) {
+    const totals = new Map();
+
+    for (const row of rows) {
+      const group = row[spec.groupBy];
+      const value = Number(row[spec.cumulative] ?? 0);
+      totals.set(group, Math.max(totals.get(group) ?? 0, value));
+    }
+
+    return totals;
+  }
+
+  function unique(values) {
+    return Array.from(new Set(values));
+  }
+
+  function extent(values) {
+    return [Math.min(...values), Math.max(...values)];
+  }
+
+  function viridis(value, [min, max]) {
+    const stops = [
+      [68, 1, 84],
+      [49, 104, 142],
+      [53, 183, 121],
+      [253, 231, 37]
+    ];
+    const t = max > min ? (value - min) / (max - min) : 0.5;
+    const scaled = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+    const index = Math.min(stops.length - 2, Math.floor(scaled));
+    const fraction = scaled - index;
+    const rgb = stops[index].map((channel, channelIndex) => {
+      const next = stops[index + 1][channelIndex];
+      return Math.round(channel + (next - channel) * fraction);
+    });
+
+    return `rgb(${rgb.join(",")})`;
+  }
+
+  function formatNumber(value) {
+    return new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value);
+  }
+
+  function redactDataValues(spec) {
+    return {
+      ...spec,
+      data: spec.data.map((dataset) => ({
+        ...dataset,
+        values: `${dataset.values.length} rows`
+      }))
+    };
+  }
+</script>

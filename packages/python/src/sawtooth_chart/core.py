@@ -131,10 +131,12 @@ def sawtooth_svg(
     group_by = chart_options.get("group_by") or spec.get("groupBy") or spec.get("group_by")
     groups = _unique(_label_for_sawtooth(row, group_by) for row in rows)
     group_index = {group: index for index, group in enumerate(groups)}
-    max_tooth = max(row["tooth"] for row in rows)
-    max_duration = chart_options["max_duration"] or max(max(row["tooth_duration"] for row in rows), 1)
-    plot_width = (max_tooth + 1) * chart_options["tooth_width"] + max_tooth * chart_options["tooth_gap"]
-    width = chart_options["width"] or chart_options["margin_left"] + plot_width + chart_options["margin_right"]
+    time_min = min(row["time_start"] for row in rows)
+    time_span = max(row["time_end"] for row in rows) - time_min or 1
+    width = chart_options["width"] or 800
+    plot_width = width - chart_options["margin_left"] - chart_options["margin_right"]
+    def x_for(time):
+        return chart_options["margin_left"] + (time - time_min) / time_span * plot_width
     height = (
         chart_options["margin_top"]
         + len(groups) * chart_options["band_height"]
@@ -162,17 +164,13 @@ def sawtooth_svg(
         parts.append(
             f'<text class="sawtooth-label" x="{_format_number(chart_options["margin_left"] - 10)}" y="{_format_number(y_top + chart_options["band_height"] / 2 + 4)}" text-anchor="end">{_escape_html(group)}</text>'
         )
-        for tooth in range(max_tooth + 1):
-            x = chart_options["margin_left"] + tooth * (chart_options["tooth_width"] + chart_options["tooth_gap"])
-            parts.append(
-                f'<rect class="sawtooth-bg" x="{_format_number(x)}" y="{_format_number(y_top)}" width="{_format_number(chart_options["tooth_width"])}" height="{_format_number(chart_options["band_height"])}" rx="2"/>'
-            )
+        parts.append(f'<rect class="sawtooth-bg" x="{chart_options["margin_left"]}" y="{y_top}" width="{plot_width}" height="{chart_options["band_height"]}"/>')
 
     for row in rows:
         group = _label_for_sawtooth(row, group_by)
         y_top = chart_options["margin_top"] + group_index[group] * (chart_options["band_height"] + chart_options["band_gap"])
-        x0 = _sawtooth_x(row["tooth"], row["elapsed_start"], max_duration, chart_options)
-        x1 = _sawtooth_x(row["tooth"], row["elapsed_end"], max_duration, chart_options)
+        x0 = x_for(row["time_start"])
+        x1 = x_for(row["time_end"])
         value_range = row["bin_end"] - row["bin_start"]
         y0 = _sawtooth_y(row["local_value_start"], value_range, y_top, chart_options)
         y1 = _sawtooth_y(row["local_value_end"], value_range, y_top, chart_options)
@@ -181,11 +179,8 @@ def sawtooth_svg(
             f'<line class="sawtooth-line" x1="{_format_number(x0)}" y1="{_format_number(y0)}" x2="{_format_number(x1)}" y2="{_format_number(y1)}" stroke="{_escape_html(colors[group])}"><title>{_escape_html(title)}</title></line>'
         )
 
-    for tooth in range(max_tooth + 1):
-        x = chart_options["margin_left"] + tooth * (chart_options["tooth_width"] + chart_options["tooth_gap"]) + chart_options["tooth_width"] / 2
-        parts.append(
-            f'<text class="sawtooth-axis" x="{_format_number(x)}" y="{_format_number(height - chart_options["margin_bottom"] + 18)}" text-anchor="middle">{tooth + 1}</text>'
-        )
+    for i in range(5):
+        parts.append(f'<text class="sawtooth-axis" x="{_format_number(x_for(time_min + time_span * i / 4))}" y="{height - 12}" text-anchor="middle">{_format_number(time_span * i / 4)} {_escape_html(chart_options["time_label"])}</text>')
 
     parts.append("</svg>")
     return "".join(parts)
@@ -369,11 +364,6 @@ def _label_for_sawtooth(row: Mapping[str, Any], group_by: Any) -> str:
         return str(row.get("group_key") or "series")
     values = [field(row) if callable(field) else row[field] for field in _as_sequence(group_by)]
     return " / ".join(str(value) for value in values)
-
-
-def _sawtooth_x(tooth: int, elapsed: float, max_duration: float, chart: Mapping[str, Any]) -> float:
-    x0 = chart["margin_left"] + tooth * (chart["tooth_width"] + chart["tooth_gap"])
-    return x0 + (elapsed / max_duration) * chart["tooth_width"]
 
 
 def _sawtooth_y(local_value: float, value_range: float, y_top: float, chart: Mapping[str, Any]) -> float:

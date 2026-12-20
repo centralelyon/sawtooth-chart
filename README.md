@@ -1,24 +1,69 @@
 # sawtooth-chart
 
-A time-to-value sawtooth chart for cumulative series, inspired by [Romain Vuillemot's Observable notebook](https://observablehq.com/@romsson/sawtooth-chart) and the [BioVis 2020 paper](https://hal.science/hal-03275778v1/document).
+_A time-to-value chart for cumulative series_
 
-The chart splits cumulative values into fixed value bands with `cumbin`, resets each band to zero, and uses each segment slope to show how long that band took to accumulate.
+By [Romain Vuillemot](https://romain.vuillemot.net/), originally from this Observable [notebook](https://observablehq.com/@romsson/sawtooth-chart) and the [BioVis 2020 paper](https://hal.science/hal-03275778v1/document).
 
-## Repository Layout
+How it works? The chart splits cumulative values into fixed value bands with a [`cumbin`](https://github.com/centralelyon/cumbin/) operator, resets each band to zero, and uses each segment slope to show how long that band took to accumulate. The result looks like the teeth of a sawtooth, where its name comes from, also found in [signal processing](https://en.wikipedia.org/wiki/Sawtooth_wave).
 
-This repository follows the same shape as `cumbin`:
+To cite this work:
 
-```text
-fixtures/                  shared JavaScript/Python expected outputs
-packages/javascript/        npm package
-packages/python/            PyPI package
-examples/sawtooth/          D3, Vega, and notebook examples
-runDev.sh                   test and serve local examples
-runPublishNpm.sh            npm package checks and publish helper
-runPublishPyPi.sh           Python package checks and publish helper
+
+Romain Vuillemot _"The Sawtooh Chart for Compact Cumulative Data Visualization"_  [BioVis Workshop 2020](http://biovis.net/2020/program_ieee/), 2020 IEEE Visualization Conference (VIS) Workshops. [(pdf)](https://hal.science/hal-03275778v1/document)
+
+In BibTex:
+
+```
+@inproceedings{vuillemot2020sawtooth,
+  author    = {Romain Vuillemot},
+  title     = {The Sawtooth Chart for Compact Cumulative Data Visualization},
+  booktitle = {2020 IEEE Visualization Conference (VIS) Workshops},
+  year      = {2020},
+  url       = {http://biovis.net/2020/program_ieee/}
+}
+```
+
+## Simple example: 0 to 1234
+
+A monotonic cumulative line becomes six complete teeth of 200 and a final tooth of 34. X always represents time: at each threshold, the next line starts at exactly the previous line's ending X, with Y reset to zero. Crossings between observations are interpolated.
+
+Each example below contains one line, uses the same scales, and shows the original cumulative line above its sawtooth representation. Click an illustration to open the full-size SVG. [Browse the simple examples](examples/simple/index.html).
+
+### Steady growth
+
+Constant growth produces evenly spaced teeth.
+
+[![Steady growth: original and sawtooth](examples/images/steady.svg)](examples/images/steady.svg)
+
+### Accelerating growth
+
+As growth accelerates, slopes steepen and teeth become narrower.
+
+[![Accelerating growth: original and sawtooth](examples/images/acceleration.svg)](examples/images/acceleration.svg)
+
+### Plateau
+
+Growth pauses at 450 from time 3 to 5, creating a flat stretch, then resumes.
+
+[![Plateau: original and sawtooth](examples/images/plateau.svg)](examples/images/plateau.svg)
+
+### Anomaly
+
+A sudden jump from 300 to 934 crosses several thresholds in one interval. The narrow teeth make this burst visible.
+
+[![Growth anomaly: original and sawtooth](examples/images/anomaly.svg)](examples/images/anomaly.svg)
+
+```js
+const data = [0, 80, 260, 410, 720, 890, 1100, 1234]
+  .map((value, time) => ({ time, value }));
+const svg = sawtoothSvg(data, { time: "time", cumulative: "value", binSize: 200 });
 ```
 
 ## JavaScript
+
+[![Original cumulative lines](examples/images/comparison.svg)](examples/images/comparison.svg)
+
+[![JavaScript sawtooth result](examples/images/javascript.svg)](examples/images/javascript.svg)
 
 ```js
 import { sawtooth, sawtoothSvg } from "sawtooth-chart";
@@ -41,7 +86,11 @@ const svg = sawtoothSvg(rows, spec, { groupBy: "country", timeLabel: "days" });
 document.querySelector("#chart").innerHTML = svg;
 ```
 
+
+
 ## Python
+
+[![Python sawtooth result](examples/sawtooth/sawtooth-python.svg)](examples/sawtooth/sawtooth-python.svg)
 
 ```python
 from sawtooth_chart import sawtooth, sawtooth_svg
@@ -63,31 +112,11 @@ rows = sawtooth(data, spec)
 svg = sawtooth_svg(rows, spec, chart={"group_by": "country", "time_label": "days"})
 ```
 
-## Examples
+Run `python3 -m http.server 8125` from the repository root, then open the D3, Vega, or simple example:
 
-From this repository root:
+[D3](http://127.0.0.1:8125/examples/sawtooth/) · [Vega](http://127.0.0.1:8125/examples/sawtooth/vega.html) · [Simple example](http://127.0.0.1:8125/examples/simple/)
 
-```sh
-./runDev.sh
-```
-
-Open:
-
-```text
-http://127.0.0.1:8125/examples/sawtooth/
-http://127.0.0.1:8125/examples/sawtooth/vega.html
-http://127.0.0.1:8125/examples/sawtooth/python_notebook.ipynb
-```
-
-The default browser example is written directly in D3.js and mirrors the original sawtooth design: fixed value bands are placed side by side in one shared chart, with slope encoding time-to-value. The Vega example uses the same `sawtooth()` rows as inline Vega data. The notebook demonstrates the Python mirror against the same sample data.
-
-Generate the Python SVG example:
-
-```sh
-python3 examples/sawtooth/python_sawtooth.py
-```
-
-The examples use `cumbin` as the cumulative binning dependency. `runDev.sh` runs the shared JavaScript and Python fixture tests, checks the notebook JSON, links a sibling `../cumbin` checkout when `cumbin` is not installed, generates the Python SVG example, and serves the D3, Vega, and notebook examples.
+The default browser example is written directly in D3.js and mirrors the original sawtooth design: values wrap into fixed bands on a continuous time axis, with slope encoding time-to-value. The Vega example uses the same `sawtooth()` rows as inline Vega data. The notebook demonstrates the Python mirror against the same sample data.
 
 Observable notebooks can import the package directly:
 
@@ -106,19 +135,3 @@ After the JavaScript package `0.1.1` is published, the raw UNPKG file also works
 ```js
 sawtooth_chart = (await import("https://unpkg.com/sawtooth-chart@0.1.1/sawtooth-chart.js")).default
 ```
-
-Publish the npm update:
-
-```sh
-./runUpdateNpm.sh
-```
-
-## Tests
-
-```sh
-npm test
-npm run test:js
-npm run test:py
-```
-
-Both package test suites read the same JSON fixtures from `fixtures/` and compare the mirrored time-to-value rows. The fixtures also exercise SVG rendering through shared expected substrings.

@@ -1,0 +1,23 @@
+[
+  { "country": "Arcadia", "date": "2020-03-01", "deaths": 0 },
+  { "country": "Arcadia", "date": "2020-03-05", "deaths": 160 },
+  { "country": "Arcadia", "date": "2020-03-10", "deaths": 520 },
+  { "country": "Arcadia", "date": "2020-03-16", "deaths": 1040 },
+  { "country": "Arcadia", "date": "2020-03-22", "deaths": 1510 },
+  { "country": "Arcadia", "date": "2020-03-29", "deaths": 1960 },
+
+  { "country": "Borealis", "date": "2020-03-01", "deaths": 0 },
+  { "country": "Borealis", "date": "2020-03-07", "deaths": 90 },
+  { "country": "Borealis", "date": "2020-03-14", "deaths": 300 },
+  { "country": "Borealis", "date": "2020-03-21", "deaths": 590 },
+  { "country": "Borealis", "date": "2020-03-29", "deaths": 960 },
+  { "country": "Borealis", "date": "2020-04-06", "deaths": 1350 },
+
+  { "country": "Cyrenia", "date": "2020-03-01", "deaths": 0 },
+  { "country": "Cyrenia", "date": "2020-03-04", "deaths": 250 },
+  { "country": "Cyrenia", "date": "2020-03-07", "deaths": 720 },
+  { "country": "Cyrenia", "date": "2020-03-11", "deaths": 1280 },
+  { "country": "Cyrenia", "date": "2020-03-17", "deaths": 1740 },
+  { "country": "Cyrenia", "date": "2020-03-24", "deaths": 2210 }
+]
+

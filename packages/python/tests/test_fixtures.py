@@ -60,6 +60,20 @@ class FixtureTests(unittest.TestCase):
         self.assertTrue(svg.startswith("<svg "))
         self.assertIn("No sawtooth rows", svg)
 
+    def test_wrap_coordinates(self):
+        import xml.etree.ElementTree as ET
+        spec = {"time": "t", "cumulative": "v", "binSize": 200}
+        rows = sawtooth([{"t": 0, "v": 0}, {"t": 2, "v": 350}, {"t": 7, "v": 1234}], spec)
+        lines = ET.fromstring(sawtooth_svg(rows, spec)).findall("{http://www.w3.org/2000/svg}line")
+        wraps = 0
+        for i in range(1, len(rows)):
+            if rows[i]["tooth"] != rows[i-1]["tooth"]:
+                self.assertEqual(lines[i].get("x1"), lines[i-1].get("x2"))
+                self.assertNotEqual(lines[i].get("y1"), lines[i-1].get("y2"))
+                wraps += 1
+        self.assertEqual(wraps, 6)
+        self.assertEqual(rows[-1]["local_value_end"], 34)
+
     def assert_rows_almost_equal(
         self,
         actual: list[dict[str, object]],

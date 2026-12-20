@@ -1,0 +1,34 @@
+[
+  {
+    "time": 0,
+    "value": 0
+  },
+  {
+    "time": 1,
+    "value": 80
+  },
+  {
+    "time": 2,
+    "value": 260
+  },
+  {
+    "time": 3,
+    "value": 410
+  },
+  {
+    "time": 4,
+    "value": 720
+  },
+  {
+    "time": 5,
+    "value": 890
+  },
+  {
+    "time": 6,
+    "value": 1100
+  },
+  {
+    "time": 7,
+    "value": 1234
+  }
+]
