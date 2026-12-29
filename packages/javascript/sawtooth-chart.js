@@ -139,7 +139,7 @@ export function sawtoothSvg(data, spec = {}, options = {}) {
       `<text class="sawtooth-label" x="${formatNumber(chart.marginLeft - 10)}" y="${formatNumber(yTop + chart.bandHeight / 2 + 4)}" text-anchor="end">${escapeHtml(group)}</text>`
     );
 
-    parts.push(`<rect class="sawtooth-bg" x="${chart.marginLeft}" y="${yTop}" width="${plotWidth}" height="${chart.bandHeight}"/>`);
+    parts.push(`<rect class="sawtooth-bg" x="${formatNumber(chart.marginLeft)}" y="${formatNumber(yTop)}" width="${formatNumber(plotWidth)}" height="${formatNumber(chart.bandHeight)}"/>`);
   }
 
   for (const row of rows) {
@@ -157,7 +157,7 @@ export function sawtoothSvg(data, spec = {}, options = {}) {
   }
 
   for (let i = 0; i <= 4; i++) {
-    parts.push(`<text class="sawtooth-axis" x="${xFor(timeMin + timeSpan * i / 4)}" y="${height - 12}" text-anchor="middle">${formatNumber(timeSpan * i / 4)} ${escapeHtml(chart.timeLabel)}</text>`);
+    parts.push(`<text class="sawtooth-axis" x="${formatNumber(xFor(timeMin + timeSpan * i / 4))}" y="${formatNumber(height - 12)}" text-anchor="middle">${formatNumber(timeSpan * i / 4)} ${escapeHtml(chart.timeLabel)}</text>`);
   }
   parts.push("</svg>");
   return parts.join("");
@@ -281,13 +281,13 @@ function isSawtoothRows(rows) {
 function normalizeSawtoothChartOptions(options) {
   return {
     ariaLabel: options.ariaLabel ?? options.aria_label ?? "Sawtooth chart",
-    bandGap: options.bandGap ?? options.band_gap ?? 22,
-    bandHeight: options.bandHeight ?? options.band_height ?? 64,
+    bandGap: numberFrom(options.bandGap ?? options.band_gap ?? 22, "bandGap"),
+    bandHeight: numberFrom(options.bandHeight ?? options.band_height ?? 64, "bandHeight"),
     groupBy: options.groupBy ?? options.group_by,
-    marginBottom: options.marginBottom ?? options.margin_bottom ?? 38,
-    marginLeft: options.marginLeft ?? options.margin_left ?? 92,
-    marginRight: options.marginRight ?? options.margin_right ?? 20,
-    marginTop: options.marginTop ?? options.margin_top ?? 34,
+    marginBottom: numberFrom(options.marginBottom ?? options.margin_bottom ?? 38, "marginBottom"),
+    marginLeft: numberFrom(options.marginLeft ?? options.margin_left ?? 92, "marginLeft"),
+    marginRight: numberFrom(options.marginRight ?? options.margin_right ?? 20, "marginRight"),
+    marginTop: numberFrom(options.marginTop ?? options.margin_top ?? 34, "marginTop"),
     maxDuration: options.maxDuration ?? options.max_duration,
     palette: options.palette ?? ["#2166ac", "#b2182b", "#1b7837", "#762a83", "#a6611a", "#4d4d4d"],
     timeLabel: options.timeLabel ?? options.time_label ?? "time units",
@@ -295,7 +295,7 @@ function normalizeSawtoothChartOptions(options) {
     toothGap: options.toothGap ?? options.tooth_gap ?? 7,
     toothLabel: options.toothLabel ?? options.tooth_label ?? "band",
     toothWidth: options.toothWidth ?? options.tooth_width ?? 48,
-    width: options.width
+    width: options.width == null ? undefined : numberFrom(options.width, "width")
   };
 }
 

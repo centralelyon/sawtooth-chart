@@ -164,7 +164,9 @@ def sawtooth_svg(
         parts.append(
             f'<text class="sawtooth-label" x="{_format_number(chart_options["margin_left"] - 10)}" y="{_format_number(y_top + chart_options["band_height"] / 2 + 4)}" text-anchor="end">{_escape_html(group)}</text>'
         )
-        parts.append(f'<rect class="sawtooth-bg" x="{chart_options["margin_left"]}" y="{y_top}" width="{plot_width}" height="{chart_options["band_height"]}"/>')
+        parts.append(
+            f'<rect class="sawtooth-bg" x="{_format_number(chart_options["margin_left"])}" y="{_format_number(y_top)}" width="{_format_number(plot_width)}" height="{_format_number(chart_options["band_height"])}"/>'
+        )
 
     for row in rows:
         group = _label_for_sawtooth(row, group_by)
@@ -180,7 +182,7 @@ def sawtooth_svg(
         )
 
     for i in range(5):
-        parts.append(f'<text class="sawtooth-axis" x="{_format_number(x_for(time_min + time_span * i / 4))}" y="{height - 12}" text-anchor="middle">{_format_number(time_span * i / 4)} {_escape_html(chart_options["time_label"])}</text>')
+        parts.append(f'<text class="sawtooth-axis" x="{_format_number(x_for(time_min + time_span * i / 4))}" y="{_format_number(height - 12)}" text-anchor="middle">{_format_number(time_span * i / 4)} {_escape_html(chart_options["time_label"])}</text>')
 
     parts.append("</svg>")
     return "".join(parts)
@@ -316,7 +318,10 @@ def _is_time_like(value: Any) -> bool:
 
 
 def _number_from(value: Any, field: Any) -> float:
-    number = float(value)
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise TypeError(f"sawtooth-chart expected a finite number for {field}") from error
     if not isfinite(number):
         raise TypeError(f"sawtooth-chart expected a finite number for {field}")
     return number
@@ -329,13 +334,13 @@ def _is_sawtooth_rows(rows: Sequence[Mapping[str, Any]]) -> bool:
 def _normalize_sawtooth_chart_options(options: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "aria_label": options.get("ariaLabel", options.get("aria_label", "Sawtooth chart")),
-        "band_gap": options.get("bandGap", options.get("band_gap", 22)),
-        "band_height": options.get("bandHeight", options.get("band_height", 64)),
+        "band_gap": _number_from(options.get("bandGap", options.get("band_gap", 22)), "bandGap"),
+        "band_height": _number_from(options.get("bandHeight", options.get("band_height", 64)), "bandHeight"),
         "group_by": options.get("groupBy", options.get("group_by")),
-        "margin_bottom": options.get("marginBottom", options.get("margin_bottom", 38)),
-        "margin_left": options.get("marginLeft", options.get("margin_left", 92)),
-        "margin_right": options.get("marginRight", options.get("margin_right", 20)),
-        "margin_top": options.get("marginTop", options.get("margin_top", 34)),
+        "margin_bottom": _number_from(options.get("marginBottom", options.get("margin_bottom", 38)), "marginBottom"),
+        "margin_left": _number_from(options.get("marginLeft", options.get("margin_left", 92)), "marginLeft"),
+        "margin_right": _number_from(options.get("marginRight", options.get("margin_right", 20)), "marginRight"),
+        "margin_top": _number_from(options.get("marginTop", options.get("margin_top", 34)), "marginTop"),
         "max_duration": options.get("maxDuration", options.get("max_duration")),
         "palette": options.get("palette", ["#2166ac", "#b2182b", "#1b7837", "#762a83", "#a6611a", "#4d4d4d"]),
         "time_label": options.get("timeLabel", options.get("time_label", "time units")),
@@ -343,7 +348,7 @@ def _normalize_sawtooth_chart_options(options: Mapping[str, Any]) -> dict[str, A
         "tooth_gap": options.get("toothGap", options.get("tooth_gap", 7)),
         "tooth_label": options.get("toothLabel", options.get("tooth_label", "band")),
         "tooth_width": options.get("toothWidth", options.get("tooth_width", 48)),
-        "width": options.get("width"),
+        "width": None if options.get("width") is None else _number_from(options["width"], "width"),
     }
 
 

@@ -60,6 +60,14 @@ class FixtureTests(unittest.TestCase):
         self.assertTrue(svg.startswith("<svg "))
         self.assertIn("No sawtooth rows", svg)
 
+    def test_rejects_non_numeric_svg_geometry_options(self) -> None:
+        with self.assertRaisesRegex(TypeError, "finite number for marginLeft"):
+            sawtooth_svg(
+                [{"time": 0, "value": 10}],
+                {"time": "time", "cumulative": "value", "binSize": 10},
+                chart={"margin_left": "not-a-number"},
+            )
+
     def test_wrap_coordinates(self):
         import xml.etree.ElementTree as ET
         spec = {"time": "t", "cumulative": "v", "binSize": 200}

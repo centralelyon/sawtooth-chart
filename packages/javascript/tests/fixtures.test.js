@@ -49,6 +49,17 @@ test("renders an empty SVG for no rows", () => {
   assert.ok(svg.includes("No sawtooth rows"));
 });
 
+test("rejects non-numeric SVG geometry options", () => {
+  assert.throws(
+    () => sawtoothSvg(
+      [{ time: 0, value: 10 }],
+      { time: "time", cumulative: "value", binSize: 10 },
+      { marginLeft: "not-a-number" }
+    ),
+    /finite number for marginLeft/
+  );
+});
+
 function assertRowsAlmostEqual(actual, expected) {
   assert.equal(actual.length, expected.length);
 
